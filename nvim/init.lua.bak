@@ -1,0 +1,131 @@
+local vim = vim
+
+-- ===========================
+-- Options
+-- ===========================
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.cursorline = true
+vim.opt.wrap = false
+vim.opt.tabstop = 4
+vim.opt.shiftwidth = 4
+vim.opt.expandtab = true
+vim.opt.termguicolors = true
+vim.opt.clipboard = "unnamedplus"
+
+-- ===========================
+-- Leader
+-- ===========================
+vim.g.mapleader = " "
+
+-- ===========================
+-- Plugin Manager: lazy.nvim
+-- ===========================
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.loop.fs_stat(lazypath) then
+  vim.fn.system({
+    "git",
+    "clone",
+    "--filter=blob:none",
+    "https://github.com/folke/lazy.nvim.git",
+    lazypath,
+  })
+end
+vim.opt.rtp:prepend(lazypath)
+
+-- ===========================
+-- Plugins
+-- ===========================
+
+require("lazy").setup({
+  -- Rose-Pine Theme
+  {
+    "rose-pine/neovim",
+    name = "rose-pine",
+    config = function()
+      require("rose-pine").setup({ disable_background = true })
+      vim.cmd("colorscheme rose-pine")
+    end,
+  },
+
+  -- Treesitter
+  {
+    "nvim-treesitter/nvim-treesitter",
+    build = ":TSUpdate",
+  },
+
+  -- LSP Config
+  { "neovim/nvim-lspconfig" },
+
+  -- Telescope
+  { "nvim-telescope/telescope.nvim", dependencies = { "nvim-lua/plenary.nvim" } },
+
+  -- Autocomplete + Snippets + Autopairs
+  { "hrsh7th/nvim-cmp" },
+  { "hrsh7th/cmp-nvim-lsp" },
+  { "L3MON4D3/LuaSnip" },
+  { "windwp/nvim-autopairs" },
+})
+
+-- ===========================
+-- OmniSharp LSP für C#
+-- ===========================
+local lspconfig = require("lspconfig")
+local capabilities = vim.lsp.protocol.make_client_capabilities()
+
+-- Windows Pfad zu OmniSharp.exe anpassen!
+local omnisharp_path = "C:/tools/omnisharp/OmniSharp.exe"
+
+lspconfig.omnisharp.setup({
+    cmd = { omnisharp_path },
+    capabilities = capabilities,
+    enable_roslyn_analyzers = true,
+    organize_imports_on_format = true,
+    enable_import_completion = true,
+    sdk_include_prereleases = true,
+})
+
+-- Autopairs
+require("nvim-autopairs").setup{}
+
+-- nvim-cmp Setup
+local cmp = require('cmp')
+cmp.setup({
+  mapping = {
+    ['<Tab>'] = cmp.mapping.select_next_item(),
+    ['<S-Tab>'] = cmp.mapping.select_prev_item(),
+    ['<CR>'] = cmp.mapping.confirm({ select = true }),
+  },
+  sources = {
+    { name = 'nvim_lsp' },
+    { name = 'luasnip' },
+  }
+})
+
+-- ===========================
+-- Keymaps
+-- ===========================
+local key = vim.keymap.set
+key("n", "<leader>e", vim.cmd.Ex)
+key("n", "<leader>w", ":w<CR>")
+key("n", "<leader>q", ":q<CR>")
+key("i", "<C-v>", "<C-r>+")
+
+-- Telescope Shortcuts
+local status_ok, telescope = pcall(require, "telescope.builtin")
+if status_ok then
+  key("n", "<leader>sf", telescope.find_files)    -- Search File
+  key("n", "<leader>sg", telescope.live_grep)    -- Search in Project
+  key("n", "<leader>sb", telescope.buffers)      -- Open Buffers
+  key("n", "<leader>sh", telescope.help_tags)    -- Help Tags
+end
+
+-- ===========================
+-- „Startmenü“ beim Öffnen
+-- ===========================
+vim.api.nvim_create_autocmd("VimEnter", {
+  callback = function()
+    print("🟢 Press <Leader>sf to Search Files, <Leader>sg to Grep, <Leader>sb for Buffers")
+  end,
+})
+
